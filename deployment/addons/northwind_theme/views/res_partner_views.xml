@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Formulario de Contactos / Clientes con Cedula obligatoria y botones Bloquear / Desbloquear -->
+    <record id="view_partner_form_inherit_rol" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.rol</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <!-- 1. Ocultar selector de Persona / Empresa y empresa padre (sin ocultar filas de cedula) -->
+            <xpath expr="//field[@name='company_type']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='parent_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- 2. Ocultar Calle 2 (Dejar solo 1 calle en dirección) -->
+            <xpath expr="//field[@name='street2']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- 3. Ocultar Teléfono duplicado (Dejar solo Celular / Teléfono) -->
+            <xpath expr="//field[@name='phone']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='mobile']" position="attributes">
+                <attribute name="string">Celular / Teléfono</attribute>
+                <attribute name="placeholder">0991234567</attribute>
+            </xpath>
+
+            <!-- 4. Ocultar campos corporativos innecesarios -->
+            <xpath expr="//field[@name='function']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='website']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='title']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <!-- 5. resumen de cambio: asegurar campo Cedula / RUC siempre visible, limpio y obligatorio -->
+            <xpath expr="//label[@for='l10n_latam_identification_type_id']" position="attributes">
+                <attribute name="string">Cédula / RUC</attribute>
+            </xpath>
+            <xpath expr="//field[@name='vat']" position="attributes">
+                <attribute name="string">Cédula / RUC</attribute>
+                <attribute name="placeholder">Ingrese Cédula (10 dígitos) o RUC (13 dígitos)</attribute>
+                <attribute name="required">1</attribute>
+                <attribute name="invisible">0</attribute>
+                <attribute name="widget">char</attribute>
+            </xpath>
+
+            <!-- 6. Rol del Usuario + Bloqueo / Desbloqueo de Compras -->
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="is_admin" invisible="1"/>
+                <field name="x_rol" widget="selection" string="Rol del Usuario" readonly="not is_admin"/>
+                <!-- resumen de cambio: mostrar estado de bloqueo y botones bloquear/desbloquear -->
+                <field name="x_bloqueado_compra" widget="boolean_toggle" string="Bloqueado para Compras"/>
+                <button name="action_bloquear_compra"
+                        string="Bloquear Usuario"
+                        type="object"
+                        class="btn-danger mt-2"
+                        invisible="x_bloqueado_compra"/>
+                <button name="action_desbloquear_compra"
+                        string="Desbloquear Usuario"
+                        type="object"
+                        class="btn-success mt-2"
+                        invisible="not x_bloqueado_compra"/>
+            </xpath>
+
+            <!-- resumen de cambio: cabecera con botones Bloquear / Desbloquear y alerta roja si esta bloqueado -->
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_bloquear_compra"
+                            string="Bloquear Usuario"
+                            type="object"
+                            class="btn-danger"
+                            invisible="x_bloqueado_compra"/>
+                    <button name="action_desbloquear_compra"
+                            string="Desbloquear Usuario"
+                            type="object"
+                            class="btn-success"
+                            invisible="not x_bloqueado_compra"/>
+                </header>
+                <div class="alert alert-danger text-center fw-bold" role="alert" invisible="not x_bloqueado_compra">
+                    ESTE USUARIO ESTA BLOQUEADO PARA COMPRAS. PRESIONA "DESBLOQUEAR USUARIO" PARA PERMITIRLE COMPRAR.
+                </div>
+            </xpath>
+
+            <!-- resumen de cambio: agregar campo Cedula obligatorio en el modal de agregar contacto hijo -->
+            <xpath expr="//field[@name='child_ids']/form//field[@name='name']" position="after">
+                <field name="vat" string="Cédula / RUC" placeholder="10 dígitos (Cédula) o 13 (RUC)" required="1"/>
+            </xpath>
+
+            <!-- 7. Ocultar pestañas innecesarias -->
+            <xpath expr="//page[@name='sales_purchases']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='accounting']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- resumen de cambio: agregar Cedula obligatoria y bloqueo en el formulario rapido de nuevo contacto -->
+    <record id="view_partner_simple_form_inherit_cedula" model="ir.ui.view">
+        <field name="name">res.partner.simplified.form.inherit.cedula</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_simple_form"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='email']" position="before">
+                <field name="vat" string="Cédula / RUC" placeholder="Ingrese Cédula (10 dígitos) o RUC (13 dígitos)" required="1"/>
+            </xpath>
+            <xpath expr="//field[@name='mobile']" position="after">
+                <field name="x_bloqueado_compra" widget="boolean_toggle" string="Bloqueado para Compras"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Modal / Formulario de Configuración de Empresa -->
+    <record id="view_company_form_inherit_northwind" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.northwind</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='street2']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='phone']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='mobile']" position="attributes">
+                <attribute name="string">Teléfono / Celular</attribute>
+                <attribute name="placeholder">0991234567</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Badge de Rol y Bloqueo + Cedula en tarjetas Kanban de Contactos -->
+    <record id="res_partner_kanban_view_inherit_rol" model="ir.ui.view">
+        <field name="name">res.partner.kanban.inherit.rol</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.res_partner_kanban_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_kanban_details')]" position="inside">
+                <!-- resumen de cambio: mostrar cedula y estado bloqueado/activo en kanban -->
+                <field name="x_bloqueado_compra" invisible="1"/>
+                <field name="vat" invisible="1"/>
+                <div t-if="record.vat.raw_value" class="text-muted small">
+                    CI/RUC: <t t-esc="record.vat.raw_value"/>
+                </div>
+                <div class="mt-1">
+                    <field name="x_rol" widget="badge" decoration-success="x_rol == 'cajero'" decoration-danger="x_rol == 'admin'"/>
+                    <span class="badge text-bg-danger ms-1" t-if="record.x_bloqueado_compra.raw_value">BLOQUEADO</span>
+                    <span class="badge text-bg-success ms-1" t-if="!record.x_bloqueado_compra.raw_value">ACTIVO</span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- resumen de cambio: columna Cedula, switch Bloqueado y botones Bloquear / Desbloquear en lista de Clientes -->
+    <record id="res_partner_tree_view_inherit_bloqueo" model="ir.ui.view">
+        <field name="name">res.partner.tree.inherit.bloqueo</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vat']" position="attributes">
+                <attribute name="string">Cédula / RUC</attribute>
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='email']" position="after">
+                <field name="x_bloqueado_compra" string="Bloqueado" widget="boolean_toggle"/>
+                <button name="action_bloquear_compra"
+                        string="Bloquear"
+                        type="object"
+                        class="btn-danger btn-sm"
+                        invisible="x_bloqueado_compra"/>
+                <button name="action_desbloquear_compra"
+                        string="Desbloquear"
+                        type="object"
+                        class="btn-success btn-sm"
+                        invisible="not x_bloqueado_compra"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- resumen de cambio: botones Bloquear / Desbloquear y Cedula en Ajustes -> Usuarios (Formulario) -->
+    <record id="view_users_form_inherit_bloqueo" model="ir.ui.view">
+        <field name="name">res.users.form.inherit.bloqueo</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_bloquear_compra"
+                        string="Bloquear Usuario"
+                        type="object"
+                        class="btn-danger"
+                        invisible="x_bloqueado_compra"/>
+                <button name="action_desbloquear_compra"
+                        string="Desbloquear Usuario"
+                        type="object"
+                        class="btn-success"
+                        invisible="not x_bloqueado_compra"/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger text-center fw-bold" role="alert" invisible="not x_bloqueado_compra">
+                    ESTE USUARIO ESTA BLOQUEADO PARA COMPRAS. PRESIONA "DESBLOQUEAR USUARIO" PARA HABILITARLO.
+                </div>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <group>
+                    <field name="vat" string="Cédula / RUC" placeholder="Ingrese Cédula (10 dígitos) o RUC (13 dígitos)"/>
+                    <field name="x_bloqueado_compra" widget="boolean_toggle" string="Bloqueado para Compras"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- resumen de cambio: botones Bloquear / Desbloquear y Cedula en Ajustes -> Usuarios (Formulario simple) -->
+    <record id="view_users_simple_form_inherit_bloqueo" model="ir.ui.view">
+        <field name="name">res.users.simple.form.inherit.bloqueo</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_simple_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <header>
+                    <button name="action_bloquear_compra"
+                            string="Bloquear Usuario"
+                            type="object"
+                            class="btn-danger"
+                            invisible="x_bloqueado_compra"/>
+                    <button name="action_desbloquear_compra"
+                            string="Desbloquear Usuario"
+                            type="object"
+                            class="btn-success"
+                            invisible="not x_bloqueado_compra"/>
+                </header>
+            </xpath>
+            <xpath expr="//group[@name='phone_numbers']" position="inside">
+                <field name="vat" string="Cédula / RUC" placeholder="Ingrese Cédula (10 dígitos) o RUC (13 dígitos)"/>
+                <field name="x_bloqueado_compra" widget="boolean_toggle" string="Bloqueado para Compras"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- resumen de cambio: botones Bloquear / Desbloquear y Cedula en Ajustes -> Usuarios (Lista) -->
+    <record id="view_users_tree_inherit_bloqueo" model="ir.ui.view">
+        <field name="name">res.users.tree.inherit.bloqueo</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='login']" position="after">
+                <field name="vat" string="Cédula / RUC" optional="show"/>
+                <field name="x_bloqueado_compra" string="Bloqueado" widget="boolean_toggle"/>
+                <button name="action_bloquear_compra"
+                        string="Bloquear"
+                        type="object"
+                        class="btn-danger btn-sm"
+                        invisible="x_bloqueado_compra"/>
+                <button name="action_desbloquear_compra"
+                        string="Desbloquear"
+                        type="object"
+                        class="btn-success btn-sm"
+                        invisible="not x_bloqueado_compra"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
